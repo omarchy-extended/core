@@ -33,7 +33,8 @@ ln -sfn "$dir/bin/omext-profile-icons" "$HOME/.local/bin/omext-profile-icons"
 
 # Hyprland: Escape closes what the omext addons have up (hypr/escape.lua), and
 # a maximized window that gets the focus is in front (hypr/maximized.lua);
-# a dialog stays with its window (hypr/dialogs.lua);
+# a dialog stays with its window (hypr/dialogs.lua); a floating window that
+# gets the focus comes to the front (hypr/raise.lua);
 # loaded at every (re)load.
 hypr_conf=$HOME/.config/hypr/hyprland.lua
 if [[ -f $hypr_conf ]]; then
@@ -43,6 +44,7 @@ if [[ -f $hypr_conf ]]; then
     echo "pcall(dofile, \"$dir/hypr/escape.lua\")"
     echo "pcall(dofile, \"$dir/hypr/maximized.lua\")"
     echo "pcall(dofile, \"$dir/hypr/dialogs.lua\")"
+    echo "pcall(dofile, \"$dir/hypr/raise.lua\")"
     echo "-- END omext-core"
   } >> "$hypr_conf"
   hyprctl reload >/dev/null 2>&1 || true

@@ -16,8 +16,60 @@
 --    when you get back to it. A window that lost it that way, not being the one
 --    in front, gets it back when it is in front again. One you bring back to
 --    its own size yourself (it is the one in front then) stays that way.
+--
+-- 3. A floating window fills the screen in place of being maximized. On a
+--    floating workspace Omarchy takes a maximized window back to its own size
+--    whenever another window opens there (tooltips, menus and popups too), so
+--    it kept losing its size. Every maximize of a floating window (the title
+--    bar's button or a double-click on it, Super + Alt + F, the app asking) is
+--    made a plain resize: the size and place maximized would give it, but an
+--    ordinary floating window, which nothing takes it from. Maximizing one that
+--    already fills the screen puts it back to the size it had before. Tiled
+--    windows, and fullscreen (Super + F), are maximized as they always were.
 local maximized = {}   -- address -> true: maximized, as last heard
 local displaced = {}   -- address -> true: lost it while another window was in front
+local before = {}      -- address -> the place a filled window had before: { x, y, w, h }
+
+local function place(window)
+  return { x = window.at.x, y = window.at.y, w = window.size.x, h = window.size.y }
+end
+
+local function near(a, b)
+  return math.abs(a.x - b.x) <= 4 and math.abs(a.y - b.y) <= 4 and math.abs(a.w - b.w) <= 4 and math.abs(a.h - b.h) <= 4
+end
+
+local function put(window, p)
+  hl.dispatch(hl.dsp.window.resize({ x = p.w, y = p.h, relative = false, window = window }))
+  hl.dispatch(hl.dsp.window.move({ x = p.x, y = p.y, relative = false, window = window }))
+end
+
+local function fill(window)
+  local address = window.address
+  local full = place(window)   -- where being maximized puts it: what it is to fill
+  hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = window }))
+  -- (Out of maximized it has its own place back: read that once it has landed.)
+  hl.timer(function()
+    local now = hl.get_window("address:" .. address)
+    if not now then
+      return
+    end
+    local own = place(now)
+    if near(own, full) then
+      -- Filling the screen already: back to the size from before (or a smaller
+      -- one in the middle, for one that never had another here).
+      local back = before[address]
+      before[address] = nil
+      if not back then
+        local w, h = math.floor(full.w * 0.7), math.floor(full.h * 0.75)
+        back = { x = full.x + math.floor((full.w - w) / 2), y = full.y + math.floor((full.h - h) / 2), w = w, h = h }
+      end
+      put(now, back)
+    else
+      before[address] = own
+      put(now, full)
+    end
+  end, { type = "oneshot", timeout = 1 })
+end
 
 -- (The windows maximized as this loads: no event has told of them.)
 for _, window in ipairs(hl.get_windows and hl.get_windows() or {}) do
@@ -82,6 +134,10 @@ hl.on("window.fullscreen", function(window)
     return
   end
   local address, mode = window.address, window.fullscreen or 0
+  if mode == 1 and window.floating then
+    fill(window)
+    return
+  end
   if mode == 1 then
     maximized[address] = true
     displaced[address] = nil
@@ -109,6 +165,7 @@ local function forget(window)
   if address then
     maximized[address] = nil
     displaced[address] = nil
+    before[address] = nil
   end
 end
 hl.on("window.close", forget)
