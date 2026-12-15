@@ -2,8 +2,8 @@
 -- omarchy-extended). Hyprland doesn't tell which window a dialog is of, so it
 -- is worked out as the dialog opens: a window that floats on its own account
 -- (Omarchy's floating mode didn't place it), and is either the desktop portal's
--- (the file choosers, "Save as") or of the same program as the window that was
--- in front. It is tagged omext-dialog-of-<that window's address>: the taskbar
+-- (the file choosers, "Save as"; Omarchy's own come from Files, as
+-- folio-chooser) or of the same program as the window that was in front. It is tagged omext-dialog-of-<that window's address>: the taskbar
 -- reads the tag too, and keeps the dialog under its app.
 --
 -- From then on the dialog follows its window: in front of it whenever the
@@ -31,7 +31,8 @@ local function parent_of(window)
 end
 
 local function portal(window)
-  return (window.class or ""):find("^xdg%-desktop%-portal") ~= nil
+  local class = window.class or ""
+  return class:find("^xdg%-desktop%-portal") ~= nil or class == "folio-chooser"
 end
 
 local function workspace_of(window)
@@ -112,8 +113,13 @@ hl.on("window.open", function(window)
     local of = now and owner(now)
     if of then
       hl.dispatch(hl.dsp.window.tag({ tag = "+" .. TAG .. of.address, window = now }))
-      if of.pinned then
+      -- (The app that asked for a file picker often takes the focus back as it
+      -- opens, and comes to the front over it: the picker goes back in front.)
+      if of.pinned or (portal(now) and active == of.address) then
         follow(now, of)
+      end
+      if portal(now) and active == of.address then
+        hl.dispatch(hl.dsp.focus({ window = now }))
       end
     end
   end, { type = "oneshot", timeout = 80 })
