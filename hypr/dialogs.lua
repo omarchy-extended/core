@@ -3,8 +3,9 @@
 -- is worked out as the dialog opens: a window that floats on its own account
 -- (Omarchy's floating mode didn't place it), and is either the desktop portal's
 -- (the file choosers, "Save as"; Omarchy's own come from Files, as
--- folio-chooser) or of the same program as the window that was in front. It is tagged omext-dialog-of-<that window's address>: the taskbar
--- reads the tag too, and keeps the dialog under its app.
+-- folio-chooser) or of the same program as the window that was in front. It
+-- is tagged omext-dialog-of-<that window's address>: the taskbar reads the tag
+-- too, and keeps the dialog under its app.
 --
 -- From then on the dialog follows its window: in front of it whenever the
 -- window is gone to (so it is never left hidden behind it), and with it to
